@@ -18,3 +18,4 @@ local.properties
 supabase/.env
 supabase/.temp/
 .kotlin/
+.env
