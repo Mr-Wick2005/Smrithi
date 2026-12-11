@@ -6,7 +6,9 @@ import com.example.smrithi001.BuildConfig
 import com.example.smrithi001.alarm.AndroidAlarmScheduler
 import com.example.smrithi001.alarm.ReminderScheduler
 import com.example.smrithi001.data.local.SmritiDatabase
+import com.example.smrithi001.data.remote.AssistantQueryService
 import com.example.smrithi001.data.remote.RemoteReminderParserService
+import com.example.smrithi001.data.remote.SupabaseAssistantService
 import com.example.smrithi001.data.remote.SupabaseEdgeReminderParser
 import com.example.smrithi001.data.repository.DataStoreSettingsRepository
 import com.example.smrithi001.data.repository.ExportManager
@@ -41,6 +43,7 @@ interface AppContainer {
     val reminderParser: ReminderParser
     val reminderSyncService: ReminderSyncService
     val reminderCreator: ReminderCreator
+    val assistantQueryService: AssistantQueryService
 }
 
 class DefaultAppContainer(private val context: Context) : AppContainer {
@@ -112,6 +115,13 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             settingsRepository = settingsRepository,
             reminderScheduler = reminderScheduler,
             reminderSyncService = reminderSyncService
+        )
+    }
+
+    override val assistantQueryService: AssistantQueryService by lazy {
+        SupabaseAssistantService(
+            supabaseUrl = BuildConfig.SUPABASE_URL,
+            publishableKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
         )
     }
 }

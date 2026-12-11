@@ -5,6 +5,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.smrithi001.SmritiApplication
+import com.example.smrithi001.ui.assistant.AssistantViewModel
 import com.example.smrithi001.ui.capture.CaptureViewModel
 import com.example.smrithi001.ui.capture.QuickCaptureViewModel
 import com.example.smrithi001.ui.home.HomeViewModel
@@ -17,6 +18,10 @@ object AppViewModelProvider {
         initializer {
             val c = smritiApplication().container
             HomeViewModel(c.taskRepository, c.noteRepository, c.reminderScheduler)
+        }
+        initializer {
+            val c = smritiApplication().container
+            AssistantViewModel(c.taskRepository, c.noteRepository, c.assistantQueryService)
         }
         initializer {
             val c = smritiApplication().container

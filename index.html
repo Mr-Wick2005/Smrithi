@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smrithi — Live Preview (Home + Assistant)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <main class="stage">
+    <aside class="stage-note">
+      <h1>Smrithi</h1>
+      <p>Interactive preview of the Android app's home dashboard and the new intelligent assistant. The native Kotlin app remains the source of truth — this mirrors its screens and tokens.</p>
+      <ul>
+        <li>Click the sparkles icon on the phone's home bar to open the Assistant.</li>
+        <li>Try the suggestion chips, then ask a question.</li>
+        <li>Tasks can be checked off; the progress ring updates.</li>
+      </ul>
+    </aside>
+
+    <div class="phone" aria-label="Smrithi app preview">
+      <div class="phone-notch"></div>
+      <div class="screen" id="screen"></div>
+      <nav class="bottom-nav" id="bottomNav"></nav>
+    </div>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

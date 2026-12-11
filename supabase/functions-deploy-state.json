@@ -1,6 +1,10 @@
 {
   "projectId": "73602964",
   "functions": {
+    "assistant-query": {
+      "hasChanged": false,
+      "hash": "cc530e3ed04b6fecede50a67543f2bd04ee5c8ccd6d00291f3bcc5aea4b059a4"
+    },
     "parse-reminder": {
       "hasChanged": false,
       "hash": "1fe786ce6fee8e3bfead43a36500bb25d5b739516a6ee8b916be349f1b2e9e34"

@@ -135,7 +135,6 @@ fun SmritiNavigation(initialTaskId: String? = null) {
             }
             composable(SmritiTab.Assistant.route) {
                 AssistantScreen(
-                    onOpenTask = { id -> navController.navigate("task_detail/$id") },
                     onBack = { navController.popBackStack() }
                 )
             }
