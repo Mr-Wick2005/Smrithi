@@ -1,2 +1,5 @@
 [functions.parse-reminder]
 verify_jwt = false
+
+[functions.assistant-query]
+verify_jwt = false

@@ -75,6 +75,7 @@ fun HomeScreen(
     onQuickCapture: (CaptureKind) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenTasks: () -> Unit,
+    onOpenAssistant: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -122,6 +123,9 @@ fun HomeScreen(
                                 color = palette.secondaryText,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
+                        }
+                        IconButton(onClick = onOpenAssistant) {
+                            Icon(Icons.Filled.AutoAwesome, contentDescription = "Ask your assistant", tint = palette.primary)
                         }
                         IconButton(onClick = onOpenSearch) {
                             Icon(Icons.Filled.Search, contentDescription = "Search memories", tint = palette.secondaryText)

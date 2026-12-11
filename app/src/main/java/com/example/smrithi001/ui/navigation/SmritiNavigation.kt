@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -29,6 +30,7 @@ import androidx.navigation.navArgument
 import com.example.smrithi001.ui.calendar.CalendarScreen
 import com.example.smrithi001.ui.capture.CaptureKind
 import com.example.smrithi001.ui.capture.CaptureScreen
+import com.example.smrithi001.ui.assistant.AssistantScreen
 import com.example.smrithi001.ui.home.HomeScreen
 import com.example.smrithi001.ui.search.SearchScreen
 import com.example.smrithi001.ui.settings.AppearanceScreen
@@ -43,6 +45,7 @@ import com.example.smrithi001.ui.theme.SmritiTheme
 
 sealed class SmritiTab(val route: String, val title: String, val icon: ImageVector) {
     data object Home : SmritiTab("home", "Home", Icons.Filled.Home)
+    data object Assistant : SmritiTab("assistant", "Assistant", Icons.AutoMirrored.Filled.Chat)
     data object Tasks : SmritiTab("tasks", "Tasks", Icons.AutoMirrored.Filled.List)
     data object Capture : SmritiTab("capture?kind={kind}", "Capture", Icons.Filled.AddCircleOutline) {
         fun createRoute(kind: CaptureKind = CaptureKind.VOICE) = "capture?kind=${kind.name}"
@@ -125,7 +128,15 @@ fun SmritiNavigation(initialTaskId: String? = null) {
                 HomeScreen(
                     onOpenTask = { id -> navController.navigate("task_detail/$id") },
                     onQuickCapture = { kind -> navController.navigate(SmritiTab.Capture.createRoute(kind)) },
-                    onOpenSearch = { navController.navigate("search") }
+                    onOpenSearch = { navController.navigate("search") },
+                    onOpenTasks = { navController.navigate(SmritiTab.Tasks.route) },
+                    onOpenAssistant = { navController.navigate(SmritiTab.Assistant.route) }
+                )
+            }
+            composable(SmritiTab.Assistant.route) {
+                AssistantScreen(
+                    onOpenTask = { id -> navController.navigate("task_detail/$id") },
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(SmritiTab.Tasks.route) {
