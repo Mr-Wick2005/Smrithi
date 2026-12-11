@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Smriti</string>
+    <string name="quick_capture_short_label">Quick Capture</string>
+    <string name="quick_capture_long_label">Smrithi — Quick Capture</string>
+    <string name="quick_capture_disabled">Quick Capture is unavailable</string>
+    <string name="quick_capture_widget_description">Tap to immediately capture a voice reminder with Smrithi.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="smrithi_quick_capture"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/quick_capture_short_label"
+        android:shortcutLongLabel="@string/quick_capture_long_label"
+        android:shortcutDisabledMessage="@string/quick_capture_disabled">
+        <intent
+            android:action="com.example.smrithi001.action.QUICK_CAPTURE"
+            android:targetPackage="com.example.smrithi001"
+            android:targetClass="com.example.smrithi001.ui.capture.QuickCaptureActivity" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>
