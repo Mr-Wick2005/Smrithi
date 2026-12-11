@@ -1,7 +1,15 @@
 package com.example.smrithi001.ui.home
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +23,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircleOutline
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsNone
@@ -28,17 +38,20 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,7 +64,6 @@ import com.example.smrithi001.domain.model.Task
 import com.example.smrithi001.ui.AppViewModelProvider
 import com.example.smrithi001.ui.capture.CaptureKind
 import com.example.smrithi001.ui.components.PriorityBadge
-import com.example.smrithi001.ui.components.SmritiCard
 import com.example.smrithi001.ui.components.SmritiEmptyState
 import com.example.smrithi001.ui.theme.SmritiRadius
 import com.example.smrithi001.ui.theme.SmritiSpacing
@@ -62,279 +74,217 @@ fun HomeScreen(
     onOpenTask: (String) -> Unit,
     onQuickCapture: (CaptureKind) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenTasks: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val state by viewModel.uiState.collectAsState()
     val palette = SmritiTheme.palette
 
-    LazyColumn(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background),
-        contentPadding = PaddingValues(horizontal = SmritiSpacing.lg, vertical = SmritiSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(SmritiSpacing.lg)
-    ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "SMRITI",
-                    style = MaterialTheme.typography.labelMedium,
-                    letterSpacing = 3.sp,
-                    color = palette.primary
-                )
-                IconButton(onClick = onOpenSearch) {
-                    Icon(Icons.Filled.Search, contentDescription = "Search memories", tint = palette.secondaryText)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(SmritiSpacing.xs))
-
-            Text(
-                text = state.greeting,
-                style = MaterialTheme.typography.headlineLarge,
-                color = palette.primaryText
-            )
-            Text(
-                text = state.dateLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.secondaryText
-            )
-
-            Spacer(modifier = Modifier.height(SmritiSpacing.md))
-
-            SmritiCard {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(SmritiSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(SmritiSpacing.sm)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Today's progress",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = palette.secondaryText
-                        )
-                        Text(
-                            text = "${state.completedTodayCount} of ${state.totalTodayCount} completed",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = palette.primaryText
-                        )
-                    }
-                    val progress = if (state.totalTodayCount > 0) {
-                        state.completedTodayCount.toFloat() / state.totalTodayCount.toFloat()
-                    } else 0f
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(SmritiRadius.pill)),
-                        color = palette.primary,
-                        trackColor = palette.elevatedSurface
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        palette.background,
+                        palette.background,
+                        palette.primary.copy(alpha = 0.06f)
                     )
-                }
-            }
-        }
-
-        // Prominent Quick Capture Card
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(SmritiSpacing.sm)) {
-                SmritiCard(
-                    elevated = true,
-                    onClick = { onQuickCapture(CaptureKind.VOICE) }
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(SmritiSpacing.lg),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(SmritiSpacing.sm)
-                    ) {
-                        Text(
-                            text = "What do you want to remember?",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = palette.primaryText
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.sm),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(SmritiRadius.pill))
-                                .background(palette.voice.copy(alpha = 0.16f))
-                                .padding(horizontal = SmritiSpacing.lg, vertical = SmritiSpacing.sm)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Mic,
-                                contentDescription = "Tap to speak",
-                                tint = palette.voice,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Text(
-                                text = "Tap to speak",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = palette.voice
-                            )
-                        }
-                        Text(
-                            text = "\"Say it naturally...\"",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = palette.secondaryText
-                        )
-                    }
-                }
-
+                )
+            )
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = SmritiSpacing.lg, vertical = SmritiSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(SmritiSpacing.lg)
+        ) {
+            item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.sm)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    QuickCapturePill(
-                        label = "Voice",
-                        icon = Icons.Filled.Mic,
-                        tint = palette.voice,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onQuickCapture(CaptureKind.VOICE) }
-                    )
-                    QuickCapturePill(
-                        label = "Type",
-                        icon = Icons.Filled.Add,
-                        tint = palette.primary,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onQuickCapture(CaptureKind.REMINDER) }
-                    )
-                    QuickCapturePill(
-                        label = "Note",
-                        icon = Icons.Outlined.Description,
-                        tint = palette.accent,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onQuickCapture(CaptureKind.NOTE) }
-                    )
-                }
-            }
-        }
-
-        // Up Next Featured Reminder
-        state.upNextTask?.let { upNext ->
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(SmritiSpacing.sm)) {
                     Text(
-                        text = "UP NEXT",
-                        style = MaterialTheme.typography.labelSmall,
-                        letterSpacing = 1.4.sp,
-                        color = palette.mutedText
+                        text = "SMRITHI",
+                        style = MaterialTheme.typography.labelMedium,
+                        letterSpacing = 3.sp,
+                        color = palette.primary
                     )
-                    SmritiCard(elevated = true, onClick = { onOpenTask(upNext.id) }) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(SmritiSpacing.lg),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(SmritiRadius.pill),
+                            color = palette.surface.copy(alpha = 0.72f),
+                            border = BorderStroke(1.dp, palette.borderSubtle)
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(SmritiSpacing.xs)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.sm)
-                                ) {
-                                    Text(
-                                        text = TimeUtils.formatTime(upNext.scheduledDateTimeMillis, upNext.zoneId),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = palette.accent
-                                    )
-                                    Text(
-                                        text = TimeUtils.formatCountdown(upNext.scheduledDateTimeMillis),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = palette.secondaryText
-                                    )
-                                }
-                                Text(
-                                    text = upNext.title,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = palette.primaryText,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.sm),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    PriorityBadge(upNext.priority)
-                                    if (!upNext.audioUri.isNullOrBlank()) {
-                                        Icon(
-                                            Icons.Filled.GraphicEq,
-                                            contentDescription = "Voice attached",
-                                            tint = palette.voice,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                            }
-                            IconButton(onClick = { viewModel.completeTask(upNext) }) {
-                                Icon(
-                                    Icons.Filled.CheckCircleOutline,
-                                    contentDescription = "Complete",
-                                    tint = palette.success,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
+                            Text(
+                                text = state.dateLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.secondaryText,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                        IconButton(onClick = onOpenSearch) {
+                            Icon(Icons.Filled.Search, contentDescription = "Search memories", tint = palette.secondaryText)
                         }
                     }
                 }
             }
-        }
 
-        if (state.overdueTasks.isNotEmpty()) {
             item {
-                SectionHeader(title = "OVERDUE", accent = palette.danger)
+                Row {
+                    Text(
+                        text = state.greeting,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = palette.primaryText
+                    )
+                    Text(
+                        text = ".",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = palette.primary
+                    )
+                }
             }
-            items(state.overdueTasks, key = { "overdue_${it.id}" }) { task ->
-                HomeTaskRow(task = task, isOverdue = true, onOpen = { onOpenTask(task.id) }, onComplete = { viewModel.completeTask(task) })
+
+            item {
+                DailySummaryCard(completed = state.completedTodayCount, total = state.totalTodayCount)
+            }
+
+            item {
+                QuickCaptureHero(
+                    onVoiceCapture = { onQuickCapture(CaptureKind.VOICE) },
+                    onTextCapture = { onQuickCapture(CaptureKind.REMINDER) },
+                    onNoteCapture = { onQuickCapture(CaptureKind.NOTE) }
+                )
+            }
+
+            state.upNextTask?.let { upNext ->
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(SmritiSpacing.sm)) {
+                        SectionHeader(title = "UP NEXT", accent = palette.mutedText)
+                        UpNextCard(
+                            task = upNext,
+                            onOpen = { onOpenTask(upNext.id) },
+                            onComplete = { viewModel.completeTask(upNext) }
+                        )
+                    }
+                }
+            }
+
+            if (state.overdueTasks.isNotEmpty()) {
+                item {
+                    SectionHeader(title = "OVERDUE", accent = palette.danger, actionLabel = "View all", onAction = onOpenTasks)
+                }
+                items(state.overdueTasks, key = { "overdue_${it.id}" }) { task ->
+                    HomeTaskRow(task = task, isOverdue = true, onOpen = { onOpenTask(task.id) }, onComplete = { viewModel.completeTask(task) })
+                }
+            }
+
+            if (state.todayTasks.isNotEmpty()) {
+                item {
+                    SectionHeader(title = "TODAY", accent = palette.mutedText, actionLabel = "View all", onAction = onOpenTasks)
+                }
+                items(state.todayTasks, key = { "today_${it.id}" }) { task ->
+                    HomeTaskRow(task = task, isOverdue = false, onOpen = { onOpenTask(task.id) }, onComplete = { viewModel.completeTask(task) })
+                }
+            }
+
+            if (state.importantReminders.isNotEmpty()) {
+                item {
+                    SectionHeader(title = "IMPORTANT REMINDERS", accent = palette.warning, actionLabel = "View all", onAction = onOpenTasks)
+                }
+                items(state.importantReminders, key = { "imp_${it.id}" }) { task ->
+                    HomeTaskRow(task = task, isOverdue = false, onOpen = { onOpenTask(task.id) }, onComplete = { viewModel.completeTask(task) })
+                }
+            }
+
+            if (state.recentNotes.isNotEmpty()) {
+                item {
+                    SectionHeader(title = "RECENT MEMORIES", accent = palette.mutedText)
+                }
+                item {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.sm),
+                        contentPadding = PaddingValues(vertical = 2.dp)
+                    ) {
+                        items(state.recentNotes, key = { "note_${it.id}" }) { note ->
+                            HomeNoteCard(note = note, onClick = onOpenTasks)
+                        }
+                    }
+                }
+            }
+
+            if (state.upNextTask == null && state.overdueTasks.isEmpty() && state.todayTasks.isEmpty() && state.recentNotes.isEmpty()) {
+                item {
+                    SmritiEmptyState(
+                        icon = Icons.Filled.NotificationsNone,
+                        title = "Your mind is clear",
+                        subtitle = "Tap Voice or Task above to store something in Smriti."
+                    )
+                }
             }
         }
+    }
+}
 
-        if (state.todayTasks.isNotEmpty()) {
-            item {
-                SectionHeader(title = "TODAY", accent = palette.mutedText)
-            }
-            items(state.todayTasks, key = { "today_${it.id}" }) { task ->
-                HomeTaskRow(task = task, isOverdue = false, onOpen = { onOpenTask(task.id) }, onComplete = { viewModel.completeTask(task) })
-            }
-        }
+@Composable
+private fun rememberPressScale(): Float {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "pressScale")
+    return scale
+}
 
-        if (state.importantReminders.isNotEmpty()) {
-            item {
-                SectionHeader(title = "IMPORTANT REMINDERS", accent = palette.warning)
-            }
-            items(state.importantReminders, key = { "imp_${it.id}" }) { task ->
-                HomeTaskRow(task = task, isOverdue = false, onOpen = { onOpenTask(task.id) }, onComplete = { viewModel.completeTask(task) })
-            }
-        }
+@Composable
+private fun DailySummaryCard(completed: Int, total: Int) {
+    val palette = SmritiTheme.palette
+    val progress = if (total > 0) completed.toFloat() / total.toFloat() else 0f
+    val ringColor = palette.primary
 
-        if (state.recentNotes.isNotEmpty()) {
-            item {
-                SectionHeader(title = "RECENT MEMORIES", accent = palette.mutedText)
+    Surface(
+        shape = RoundedCornerShape(SmritiRadius.lg),
+        color = palette.surface.copy(alpha = 0.85f),
+        border = BorderStroke(1.dp, palette.borderSubtle)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(SmritiSpacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.lg)
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp)) {
+                androidx.compose.foundation.Canvas(modifier = Modifier.size(64.dp)) {
+                    drawArc(
+                        color = ringColor.copy(alpha = 0.18f),
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(width = 6f, cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = ringColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress,
+                        useCenter = false,
+                        style = Stroke(width = 6f, cap = StrokeCap.Round)
+                    )
+                }
+                Text(
+                    text = "${(progress * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.primaryText
+                )
             }
-            items(state.recentNotes, key = { "note_${it.id}" }) { note ->
-                HomeNoteRow(note = note)
-            }
-        }
-
-        if (state.upNextTask == null && state.overdueTasks.isEmpty() && state.todayTasks.isEmpty() && state.recentNotes.isEmpty()) {
-            item {
-                SmritiEmptyState(
-                    icon = Icons.Filled.NotificationsNone,
-                    title = "Your mind is clear",
-                    subtitle = "Tap Voice or Task above to store something in Smriti."
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Today's progress",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.primaryText
+                )
+                Text(
+                    text = "$completed of $total completed",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.secondaryText
                 )
             }
         }
@@ -342,7 +292,67 @@ fun HomeScreen(
 }
 
 @Composable
-private fun QuickCapturePill(
+private fun QuickCaptureHero(
+    onVoiceCapture: () -> Unit,
+    onTextCapture: () -> Unit,
+    onNoteCapture: () -> Unit
+) {
+    val palette = SmritiTheme.palette
+    val transition = rememberInfiniteTransition(label = "micPulse")
+    val pulse by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "micPulseScale"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(SmritiRadius.lg),
+        border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.35f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onVoiceCapture)
+    ) {
+        Column(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            palette.primary.copy(alpha = 0.22f),
+                            palette.secondary.copy(alpha = 0.14f)
+                        )
+                    )
+                )
+                .padding(SmritiSpacing.lg),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(SmritiSpacing.sm)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(56.dp)
+                    .graphicsLayer { scaleX = pulse; scaleY = pulse }
+                    .clip(CircleShape)
+                    .background(palette.voice.copy(alpha = 0.18f))
+            ) {
+                Icon(Icons.Filled.Mic, contentDescription = "Tap to speak", tint = palette.voice, modifier = Modifier.size(26.dp))
+            }
+            Text(
+                text = "What do you want to remember?",
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.primaryText
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.sm)) {
+                HeroPill(label = "Voice", icon = Icons.Filled.Mic, tint = palette.voice, onClick = onVoiceCapture, modifier = Modifier.weight(1f))
+                HeroPill(label = "Type", icon = Icons.Filled.Add, tint = palette.primary, onClick = onTextCapture, modifier = Modifier.weight(1f))
+                HeroPill(label = "Note", icon = Icons.Outlined.Description, tint = palette.accent, onClick = onNoteCapture, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroPill(
     label: String,
     icon: ImageVector,
     tint: Color,
@@ -353,22 +363,22 @@ private fun QuickCapturePill(
     Surface(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(SmritiRadius.md),
-        color = palette.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, palette.borderSubtle)
+        color = palette.surface.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, palette.borderSubtle)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(26.dp)
+                    .size(24.dp)
                     .clip(CircleShape)
                     .background(tint.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = label, style = MaterialTheme.typography.labelLarge, color = palette.primaryText)
@@ -377,28 +387,108 @@ private fun QuickCapturePill(
 }
 
 @Composable
-private fun SectionHeader(title: String, accent: Color) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelSmall,
-        letterSpacing = 1.4.sp,
-        color = accent
-    )
+private fun SectionHeader(title: String, accent: Color, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.4.sp,
+            color = accent
+        )
+        if (actionLabel != null && onAction != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable(onClick = onAction)
+            ) {
+                Text(actionLabel, style = MaterialTheme.typography.labelSmall, color = palette().secondaryText)
+                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette().secondaryText, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
 }
 
 @Composable
-private fun HomeTaskRow(
-    task: Task,
-    isOverdue: Boolean,
-    onOpen: () -> Unit,
-    onComplete: () -> Unit
-) {
+private fun UpNextCard(task: Task, onOpen: () -> Unit, onComplete: () -> Unit) {
     val palette = SmritiTheme.palette
-    SmritiCard(onClick = onOpen) {
+    Surface(
+        shape = RoundedCornerShape(SmritiRadius.lg),
+        color = palette.elevatedSurface,
+        border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.4f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = SmritiSpacing.md, vertical = SmritiSpacing.md),
+            modifier = Modifier.padding(SmritiSpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(56.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Brush.verticalGradient(listOf(palette.primary, palette.secondary)))
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.sm)
+                ) {
+                    Text(
+                        text = TimeUtils.formatTime(task.scheduledDateTimeMillis, task.zoneId),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = palette.accent
+                    )
+                    Text(
+                        text = TimeUtils.formatCountdown(task.scheduledDateTimeMillis),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.secondaryText
+                    )
+                }
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = palette.primaryText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                    PriorityBadge(task.priority)
+                    if (!task.audioUri.isNullOrBlank()) {
+                        Icon(Icons.Filled.GraphicEq, contentDescription = "Voice attached", tint = palette.voice, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+            IconButton(onClick = onComplete) {
+                Icon(Icons.Filled.CheckCircleOutline, contentDescription = "Complete", tint = palette.success, modifier = Modifier.size(28.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeTaskRow(task: Task, isOverdue: Boolean, onOpen: () -> Unit, onComplete: () -> Unit) {
+    val palette = SmritiTheme.palette
+    val scale = rememberPressScale()
+    Surface(
+        shape = RoundedCornerShape(SmritiRadius.md),
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.borderSubtle),
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clickable(onClick = onOpen)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = SmritiSpacing.md, vertical = SmritiSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -410,10 +500,7 @@ private fun HomeTaskRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.sm),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(SmritiSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = TimeUtils.formatRelativeDay(task.scheduledDateTimeMillis, task.zoneId) +
                             " · " + TimeUtils.formatTime(task.scheduledDateTimeMillis, task.zoneId),
@@ -433,26 +520,28 @@ private fun HomeTaskRow(
 }
 
 @Composable
-private fun HomeNoteRow(note: Note) {
+private fun HomeNoteCard(note: Note, onClick: () -> Unit) {
     val palette = SmritiTheme.palette
-    SmritiCard {
+    Surface(
+        shape = RoundedCornerShape(SmritiRadius.md),
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.borderSubtle),
+        modifier = Modifier
+            .width(220.dp)
+            .clickable(onClick = onClick)
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(SmritiSpacing.md),
+            modifier = Modifier.padding(SmritiSpacing.md),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = note.title,
                     style = MaterialTheme.typography.titleSmall,
                     color = palette.primaryText,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 if (!note.audioUri.isNullOrBlank()) {
                     Icon(Icons.Filled.GraphicEq, contentDescription = "Voice note", tint = palette.voice, modifier = Modifier.size(15.dp))
