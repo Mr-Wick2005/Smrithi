@@ -84,6 +84,71 @@ function clampConfidence(val: unknown, fallback: number): number {
   return Math.min(1, Math.max(0, val));
 }
 
+const NUMBER_WORDS: Record<string, number> = {
+  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
+  eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20,
+  thirty: 30, forty: 40, "forty-five": 45, fifty: 50, sixty: 60,
+};
+
+const NUM_ALT = String.raw`\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty-five|forty|fifty|sixty`;
+const UNIT_ALT = String.raw`minutes?|mins?|hours?|hrs?|days?|weeks?`;
+
+const RELATIVE_DURATION_REGEXPS = [
+  new RegExp(
+    String.raw`\b(?:in\s+the\s+next|the\s+next|within|in|after)\s+(?:${NUM_ALT})\s*(?:${UNIT_ALT})\b`,
+    "i"
+  ),
+  new RegExp(String.raw`\b(?:${NUM_ALT})\s*(?:${UNIT_ALT})\s+(?:from\s+now|later)\b`, "i"),
+  new RegExp(String.raw`\b(?:in|within|after)\s+half\s+an?\s+hour\b`, "i"),
+];
+
+/**
+ * Deterministically resolves relative durations ("in a minute", "after 45 minutes",
+ * "two hours from now") against the user's current time. Guards against the model
+ * mis-scaling units (e.g. one minute interpreted as one hour).
+ */
+export function resolveRelativeDuration(
+  text: string,
+  now: Date
+): { matched: string; date: string; time: string } | null {
+  const compact = text.toLowerCase().replace(/\s+/g, " ").trim();
+
+  let match: RegExpMatchArray | null = null;
+  for (const re of RELATIVE_DURATION_REGEXPS) {
+    match = re.exec(compact);
+    if (match) break;
+  }
+  if (!match) return null;
+  const matchedText = match[0];
+
+  const halfHour = /\bhalf\s+an?\s+hour\b/.test(matchedText);
+  let amount: number;
+  let unitSeconds: number;
+  if (halfHour) {
+    amount = 30;
+    unitSeconds = 60;
+  } else {
+    const numToken = matchedText.match(new RegExp(`(${NUM_ALT})`, "i"))?.[0] ?? "";
+    amount = /^\d+$/.test(numToken)
+      ? parseInt(numToken, 10)
+      : NUMBER_WORDS[numToken.toLowerCase()] ?? NaN;
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    if (/\bmin/.test(matchedText)) unitSeconds = 60;
+    else if (/\bh/.test(matchedText)) unitSeconds = 3600;
+    else if (/\bd/.test(matchedText)) unitSeconds = 86400;
+    else if (/\bw/.test(matchedText)) unitSeconds = 604800;
+    else return null;
+  }
+
+  const target = new Date(now.getTime() + amount * unitSeconds * 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    matched: matchedText,
+    date: `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}`,
+    time: `${pad(target.getHours())}:${pad(target.getMinutes())}`,
+  };
+}
+
 function validateGeminiOutput(
   raw: GeminiReminderResponse,
   requestedTimezone: string,
@@ -325,6 +390,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const validated = validateGeminiOutput(parsedGemini, timezone, text);
   if (!validated.ok) {
     return jsonResponse({ error: validated.error }, 422);
+  }
+
+  // Deterministic override: when the user spoke a relative duration ("in a minute",
+  // "after 45 minutes"), compute the target time locally instead of trusting the
+  // model's unit scaling (guards against "1 minute" becoming "1 hour").
+  const referenceNow = new Date(currentDateTime);
+  if (validated.data.status === "ok") {
+    const duration = resolveRelativeDuration(text, referenceNow);
+    if (duration) {
+      validated.data.date = duration.date;
+      validated.data.time = duration.time;
+      validated.data.confidence = {
+        ...(validated.data.confidence as Record<string, unknown>),
+        date: 0.99,
+        time: 0.99,
+      };
+    }
   }
 
   return jsonResponse(validated.data, 200);

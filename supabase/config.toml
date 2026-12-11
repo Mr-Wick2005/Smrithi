@@ -1,0 +1,2 @@
+[functions.parse-reminder]
+verify_jwt = false
